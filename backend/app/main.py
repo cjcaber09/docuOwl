@@ -10,7 +10,8 @@ from app.config import get_settings
 from app.database import SessionLocal, database_is_reachable
 from app.documents.routes import reject_oversized_uploads
 from app.documents.routes import router as documents_router
-from app.startup import check_database, clear_upload_folder, mark_interrupted_documents
+from app.documents.storage import get_file_store
+from app.startup import check_database, check_storage, clear_upload_folder, mark_interrupted_documents
 
 logger = logging.getLogger("owl")
 
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as session:
         check_database(session)
         interrupted = mark_interrupted_documents(session)
+    check_storage(get_file_store())
     if interrupted:
         logger.warning("Marked %d interrupted document(s) as failed.", interrupted)
     clear_upload_folder()

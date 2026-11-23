@@ -100,3 +100,16 @@ def fake_chat():
     app.dependency_overrides[get_chat_model] = lambda: model
     yield model
     app.dependency_overrides.pop(get_chat_model, None)
+
+
+@pytest.fixture
+def fake_file_store():
+    """Routes get a FakeFileStore instead of the bucket for the length of one test."""
+    from app.documents.storage import get_file_store
+    from app.main import app
+    from tests.fakes import FakeFileStore
+
+    store = FakeFileStore()
+    app.dependency_overrides[get_file_store] = lambda: store
+    yield store
+    app.dependency_overrides.pop(get_file_store, None)

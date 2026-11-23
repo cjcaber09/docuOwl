@@ -5,6 +5,7 @@ from sqlalchemy import text, update
 from sqlalchemy.orm import Session
 
 from app.database import tables_without_row_level_security
+from app.documents.storage import FileStore
 from app.documents.validation import UPLOAD_DIR
 from app.models import Document
 
@@ -30,6 +31,16 @@ def check_database(session: Session) -> None:
         raise StartupCheckError(
             "Row Level Security is off for: " + ", ".join(unprotected) + ". Add a migration that enables it."
         )
+
+
+def check_storage(store: FileStore | None) -> None:
+    """With storage on, the bucket must answer before Owl starts."""
+    if store is None:
+        return
+    try:
+        store.check()
+    except Exception as error:
+        raise StartupCheckError("Can't reach the storage bucket. Check the STORAGE_* settings in backend/.env.") from error
 
 
 def mark_interrupted_documents(session: Session) -> int:
