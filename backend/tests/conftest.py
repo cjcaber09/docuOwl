@@ -27,6 +27,17 @@ os.environ["FRONTEND_URL"] = "http://localhost:5173"
 os.environ["VOYAGE_API_KEY"] = "test-key-never-sent-to-voyage"
 # Tests never call Claude (a fake chat model stands in), but the setting must exist.
 os.environ["ANTHROPIC_API_KEY"] = "test-key-never-sent-to-anthropic"
+# The optional features stay off in tests even if backend/.env turns them on; tests use fakes instead.
+for optional_setting in (
+    "STORAGE_BUCKET",
+    "STORAGE_ENDPOINT",
+    "STORAGE_REGION",
+    "STORAGE_ACCESS_KEY",
+    "STORAGE_SECRET_KEY",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+):
+    os.environ[optional_setting] = ""
 
 
 @pytest.fixture(scope="session", autouse=True)

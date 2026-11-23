@@ -31,3 +31,32 @@ uv run alembic upgrade head  # create or update the tables
 At startup the backend checks that the database is reachable, that the `vector` extension is installed,
 and that every table has Row Level Security on. If one fails it stops with `StartupCheckError` and a message
 saying what to fix. New tables need a migration that runs `ALTER TABLE "<name>" ENABLE ROW LEVEL SECURITY`.
+
+If it can't reach the database (a connection timeout), check that `DATABASE_URL` uses Supabase's **Session pooler**
+address (`…pooler.supabase.com:5432`). The direct address (`db.….supabase.co`) only works on networks with IPv6.
+
+## Optional features
+
+Both are off until their settings are in `backend/.env`. Set all of a feature's settings or none: half a feature
+stops the backend with a message naming what's missing.
+
+### Downloads (Supabase Storage)
+
+1. In Supabase: **Storage → New bucket**, name it `owl-documents`, and keep it **private**.
+2. **Storage → Settings → S3 connection**: copy the endpoint and region, then create an access key.
+3. In `backend/.env`, set `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY` and `STORAGE_SECRET_KEY`.
+
+To remove bucket files that no document points to:
+
+```bash
+uv run python -m scripts.cleanup_storage --dry-run   # only lists how many
+uv run python -m scripts.cleanup_storage
+```
+
+### Password reset by email (Resend)
+
+1. Sign up at https://resend.com with the email address you'll test with, then create an API key.
+2. In `backend/.env`, set `RESEND_API_KEY` and `EMAIL_FROM=Owl <onboarding@resend.dev>`.
+
+Until you verify your own domain in Resend, emails only reach your own Resend account address.
+With a domain, change `EMAIL_FROM` only.

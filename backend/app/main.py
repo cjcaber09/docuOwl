@@ -6,6 +6,7 @@ from fastapi import FastAPI, Response, status
 from app.auth.csrf import require_same_origin
 from app.auth.routes import router as auth_router
 from app.chat.routes import router as chat_router
+from app.config import get_settings
 from app.database import SessionLocal, database_is_reachable
 from app.documents.routes import reject_oversized_uploads
 from app.documents.routes import router as documents_router
@@ -44,8 +45,6 @@ def health(response: Response) -> dict[str, str]:
 
 @app.get("/api/config")
 def public_config() -> dict[str, bool]:
-    """Which optional features are on, so the frontend can hide Download and Forgot password.
-
-    Both are off until build step 8 adds the storage bucket and email settings.
-    """
-    return {"storageEnabled": False, "emailEnabled": False}
+    """Which optional features are on, so the frontend can hide Download and Forgot password."""
+    settings = get_settings()
+    return {"storageEnabled": settings.storage_enabled, "emailEnabled": settings.email_enabled}
