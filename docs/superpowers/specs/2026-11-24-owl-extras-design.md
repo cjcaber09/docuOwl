@@ -99,7 +99,7 @@ This replaces the main design's "optional SMTP" with Resend.
 
 ## 6. Frontend
 
-- **Documents page:** the Download button (shown only when `storageEnabled` and the document is Ready) becomes a link to `/api/documents/{id}/download`.
+- **Documents page:** the document list gains `downloadable` (the document has a stored copy, which is only set once it's Ready). The Download button, shown only when `storageEnabled` and `downloadable`, becomes a link to `/api/documents/{id}/download`. Files uploaded before storage was on show no Download button.
 - **Forgot password page:**
   - Submits the email.
   - On 202, replaces the form with the server's message.
