@@ -33,8 +33,10 @@ class RateLimiter:
 login_by_ip = RateLimiter(max_attempts=20, window_seconds=15 * 60)
 login_by_email = RateLimiter(max_attempts=10, window_seconds=15 * 60)
 signup_by_ip = RateLimiter(max_attempts=10, window_seconds=60 * 60)
+forgot_by_ip = RateLimiter(max_attempts=5, window_seconds=60 * 60)
+forgot_by_email = RateLimiter(max_attempts=3, window_seconds=60 * 60)
 
 
 def reset_all_limiters() -> None:
-    for limiter in (login_by_ip, login_by_email, signup_by_ip):
+    for limiter in (login_by_ip, login_by_email, signup_by_ip, forgot_by_ip, forgot_by_email):
         limiter.reset()

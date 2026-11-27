@@ -1,16 +1,29 @@
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.auth.dependencies import SESSION_COOKIE, CurrentUser, DbSession
+from app.auth.email import EmailSender, get_email_sender
 from app.auth.passwords import DUMMY_HASH, hash_password, verify_password
-from app.auth.rate_limit import login_by_email, login_by_ip, signup_by_ip
-from app.auth.schemas import LoginRequest, SignupRequest, UserOut
+from app.auth.rate_limit import forgot_by_email, forgot_by_ip, login_by_email, login_by_ip, signup_by_ip
+from app.auth.reset import INVALID_LINK, SENT_MESSAGE, complete_reset, create_reset_email, send_reset_email
+from app.auth.schemas import ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, SignupRequest, UserOut
 from app.auth.tokens import SESSION_LIFETIME, create_session_token
 from app.config import get_settings
 from app.models import User
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+EmailSenderDep = Annotated[EmailSender | None, Depends(get_email_sender)]
+
+
+def email_must_be_on(sender: EmailSender | None) -> EmailSender:
+    # With email off, the reset endpoints don't exist, just like any unknown address.
+    if sender is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return sender
 
 
 def client_ip(request: Request) -> str:
@@ -71,3 +84,24 @@ def logout(response: Response) -> None:
 @router.get("/me")
 def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(
+    body: ForgotPasswordRequest, request: Request, db: DbSession, sender: EmailSenderDep, background: BackgroundTasks
+) -> dict[str, str]:
+    sender = email_must_be_on(sender)
+    if not (forgot_by_ip.allow(client_ip(request)) and forgot_by_email.allow(body.email)):
+        raise too_many_attempts()
+    email = create_reset_email(db, body.email, get_settings().frontend_url)
+    if email is not None:
+        # Sent after the response, so known and unknown emails answer equally fast.
+        background.add_task(send_reset_email, sender, email)
+    return {"message": SENT_MESSAGE}
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password_with_link(body: ResetPasswordRequest, db: DbSession, sender: EmailSenderDep) -> None:
+    email_must_be_on(sender)
+    if not complete_reset(db, body.token, body.password):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, INVALID_LINK)
