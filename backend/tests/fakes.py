@@ -2,6 +2,7 @@
 
 import anthropic
 
+from app.auth.email import EmailError
 from app.chat.claude import AnswerEnd, CitedPassage, TextChunk
 from app.documents.embeddings import EmbeddingError
 from app.documents.storage import StoredFileMissing
@@ -79,3 +80,16 @@ class FakeFileStore:
 
     def list_keys(self, prefix) -> list[str]:
         return sorted(key for key in self.files if key.startswith(prefix))
+
+
+class FakeEmailSender:
+    """Stands in for Resend: remembers every email instead of sending it."""
+
+    def __init__(self) -> None:
+        self.sent: list[dict[str, str]] = []
+        self.fail = False
+
+    def send(self, to: str, subject: str, text: str) -> None:
+        if self.fail:
+            raise EmailError("Resend answered HTTP 500")
+        self.sent.append({"to": to, "subject": subject, "text": text})

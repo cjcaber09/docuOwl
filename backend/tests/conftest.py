@@ -113,3 +113,16 @@ def fake_file_store():
     app.dependency_overrides[get_file_store] = lambda: store
     yield store
     app.dependency_overrides.pop(get_file_store, None)
+
+
+@pytest.fixture
+def fake_email():
+    """Routes get a FakeEmailSender instead of Resend for the length of one test."""
+    from app.auth.email import get_email_sender
+    from app.main import app
+    from tests.fakes import FakeEmailSender
+
+    sender = FakeEmailSender()
+    app.dependency_overrides[get_email_sender] = lambda: sender
+    yield sender
+    app.dependency_overrides.pop(get_email_sender, None)
