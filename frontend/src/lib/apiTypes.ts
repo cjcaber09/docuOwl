@@ -20,6 +20,7 @@ export type OwlDocument = {
   status: DocumentStatus
   failureReason: string | null
   pageCount: number | null
+  downloadable: boolean
   createdAt: string
 }
 

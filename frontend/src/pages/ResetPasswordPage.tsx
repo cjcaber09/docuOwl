@@ -1,13 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { Link, useSearchParams } from "react-router"
+import { FormError } from "@/components/FormError"
 import { FormField } from "@/components/FormField"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { notConnected } from "@/lib/notConnected"
+import { useResetPassword } from "@/hooks/useAuth"
 import { resetPasswordSchema, type ResetPasswordValues } from "@/lib/validation"
 
 export function ResetPasswordPage() {
+  const resetPassword = useResetPassword()
   const [searchParams] = useSearchParams()
   const token = searchParams.get("token")
   const {
@@ -24,7 +26,11 @@ export function ResetPasswordPage() {
       </CardHeader>
       <CardContent>
         {token ? (
-          <form onSubmit={handleSubmit(() => notConnected("Password reset"))} className="grid gap-4" noValidate>
+          <form
+            onSubmit={handleSubmit((values) => resetPassword.mutate({ token, password: values.password }))}
+            className="grid gap-4"
+            noValidate
+          >
             <FormField
               id="password"
               label="New password"
@@ -41,7 +47,10 @@ export function ResetPasswordPage() {
               error={errors.confirmPassword?.message}
               {...register("confirmPassword")}
             />
-            <Button type="submit">Save new password</Button>
+            <FormError message={resetPassword.error?.message} />
+            <Button type="submit" disabled={resetPassword.isPending}>
+              {resetPassword.isPending ? "Saving…" : "Save new password"}
+            </Button>
           </form>
         ) : (
           <p className="text-sm text-destructive">

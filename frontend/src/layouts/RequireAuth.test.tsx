@@ -1,9 +1,7 @@
-import { QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
-import { createMemoryRouter, RouterProvider } from "react-router"
+import { screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { RequireAuth } from "@/layouts/RequireAuth"
-import { createQueryClient } from "@/lib/queryClient"
+import { renderRoutes } from "@/test/renderRoutes"
 
 function stubCurrentUser(status: number, body: unknown) {
   vi.stubGlobal(
@@ -13,17 +11,12 @@ function stubCurrentUser(status: number, body: unknown) {
 }
 
 function renderAt(path: string) {
-  const router = createMemoryRouter(
+  renderRoutes(
     [
       { element: <RequireAuth />, children: [{ path: "/chat", element: <p>Private chat</p> }] },
       { path: "/login", element: <p>Login page</p> },
     ],
-    { initialEntries: [path] },
-  )
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    path,
   )
 }
 

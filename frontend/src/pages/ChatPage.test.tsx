@@ -1,10 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { createMemoryRouter, RouterProvider } from "react-router"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { createQueryClient } from "@/lib/queryClient"
 import { ChatPage } from "@/pages/ChatPage"
 import { useAnswerStore } from "@/stores/answerStore"
+import { renderRoutes } from "@/test/renderRoutes"
 
 const CONVERSATION = {
   id: "c1",
@@ -20,14 +18,7 @@ describe("ChatPage", () => {
   it("keeps the conversation and offers Retry when the server can't be reached", async () => {
     useAnswerStore.getState().clear()
     stubFetch(200, CONVERSATION)
-    const router = createMemoryRouter([{ path: "/chat/:conversationId", element: <ChatPage /> }], {
-      initialEntries: ["/chat/c1"],
-    })
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    )
+    renderRoutes([{ path: "/chat/:conversationId", element: <ChatPage /> }], "/chat/c1")
     expect(await screen.findByText("Earlier question")).toBeInTheDocument()
 
     // The server goes away: the question fails, and so does the refresh after it.

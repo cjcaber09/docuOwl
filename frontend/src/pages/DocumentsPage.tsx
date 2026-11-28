@@ -8,7 +8,6 @@ import { useAppConfig } from "@/hooks/useAppConfig"
 import { useDeleteDocument, useDocuments, useUploadDocument, useUploadsInProgress } from "@/hooks/useDocuments"
 import type { OwlDocument } from "@/lib/apiTypes"
 import { formatDate } from "@/lib/format"
-import { notConnected } from "@/lib/notConnected"
 
 export function DocumentsPage() {
   const storageEnabled = useAppConfig().data?.storageEnabled ?? false
@@ -69,14 +68,11 @@ export function DocumentsPage() {
                 <TableCell className="hidden sm:table-cell">{formatDate(document.createdAt)}</TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
-                    {storageEnabled && document.status === "ready" && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Download ${document.filename}`}
-                        onClick={() => notConnected("Downloading")}
-                      >
-                        <Download />
+                    {storageEnabled && document.downloadable && (
+                      <Button asChild variant="ghost" size="icon">
+                        <a href={`/api/documents/${document.id}/download`} download aria-label={`Download ${document.filename}`}>
+                          <Download />
+                        </a>
                       </Button>
                     )}
                     <ConfirmDeleteDialog

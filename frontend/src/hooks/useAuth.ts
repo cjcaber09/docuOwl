@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router"
+import { toast } from "sonner"
 import { ApiError, apiFetch } from "@/lib/api"
 import type { User } from "@/lib/apiTypes"
 import { CURRENT_USER_KEY } from "@/lib/queryClient"
-import type { LoginValues, SignupValues } from "@/lib/validation"
+import type { ForgotPasswordValues, LoginValues, SignupValues } from "@/lib/validation"
 import { useAnswerStore } from "@/stores/answerStore"
 
 /** The logged-in user, or null when nobody is logged in. */
@@ -49,17 +50,42 @@ export function useSignup() {
   })
 }
 
-export function useLogout() {
+/** Forgets every piece of the user's data so the next person on this browser sees none of it, then shows login. */
+function useLeaveApp() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  return () => {
+    queryClient.clear()
+    useAnswerStore.getState().clear()
+    queryClient.setQueryData(CURRENT_USER_KEY, null)
+    navigate("/login", { replace: true })
+  }
+}
+
+export function useLogout() {
+  const leaveApp = useLeaveApp()
   return useMutation({
     mutationFn: () => apiFetch<null>("/auth/logout", { method: "POST" }),
-    onSettled: () => {
-      // Forget every piece of this user's data so the next person on this browser sees none of it.
-      queryClient.clear()
-      useAnswerStore.getState().clear()
-      queryClient.setQueryData(CURRENT_USER_KEY, null)
-      navigate("/login", { replace: true })
+    onSettled: leaveApp,
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (values: ForgotPasswordValues) =>
+      apiFetch<{ message: string }>("/auth/forgot-password", { method: "POST", body: values }),
+  })
+}
+
+export function useResetPassword() {
+  const leaveApp = useLeaveApp()
+  return useMutation({
+    mutationFn: (values: { token: string; password: string }) =>
+      apiFetch<null>("/auth/reset-password", { method: "POST", body: values }),
+    // The reset logged this account out everywhere, including any session in this browser.
+    onSuccess: () => {
+      leaveApp()
+      toast.success("Password changed. Please log in.")
     },
   })
 }
