@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.database import tables_without_row_level_security
-from app.models import EMBEDDING_DIMENSIONS, Chunk, Conversation, Document, Message, User
+from app.models import EMBEDDING_DIMENSIONS, Chunk, Conversation, Document, Message, User, UserIdentity
 
 
 def make_user(db, email="reader@example.com"):
@@ -108,3 +108,16 @@ def test_new_conversation_has_a_default_title(db):
 
 def test_every_table_has_row_level_security(db):
     assert tables_without_row_level_security(db) == []
+
+
+def test_a_provider_account_can_belong_to_only_one_user(db):
+    first, second = User(email="a@example.com"), User(email="b@example.com")  # no password: allowed now
+    db.add_all([first, second])
+    db.commit()
+    db.add(UserIdentity(user_id=first.id, provider="google", provider_user_id="g1", email_verified=True))
+    db.commit()
+
+    db.add(UserIdentity(user_id=second.id, provider="google", provider_user_id="g1", email_verified=True))
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()

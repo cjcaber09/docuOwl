@@ -104,3 +104,13 @@ def test_too_many_login_attempts_are_slowed_down(client):
 
     assert answers[:10] == [401] * 10
     assert answers[10] == 429
+
+
+def test_account_without_a_password_cannot_log_in_with_one(client, db):
+    db.add(User(email="reader@example.com"))  # made by Google or Facebook
+    db.commit()
+
+    response = login(client)
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Wrong email or password."}

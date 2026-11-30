@@ -66,9 +66,10 @@ def login(body: LoginRequest, request: Request, response: Response, db: DbSessio
     if not (login_by_ip.allow(client_ip(request)) and login_by_email.allow(body.email)):
         raise too_many_attempts()
     user = db.scalar(select(User).where(User.email == body.email))
-    # Always check a hash, even for unknown emails, so both cases take the same time.
-    password_ok = verify_password(body.password, user.password_hash if user else DUMMY_HASH)
-    if user is None or not password_ok:
+    # Always check a hash (the dummy one when there's no user or no password), so every case takes the same time.
+    stored_hash = user.password_hash if user and user.password_hash else DUMMY_HASH
+    password_ok = verify_password(body.password, stored_hash)
+    if user is None or user.password_hash is None or not password_ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
     set_session_cookie(response, user)
     return UserOut.model_validate(user)
