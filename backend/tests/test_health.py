@@ -31,4 +31,9 @@ def test_config_reports_optional_features_off():
     response = client.get("/api/config")
 
     assert response.status_code == 200
-    assert response.json() == {"storageEnabled": False, "emailEnabled": False}
+    assert response.json() == {
+        "storageEnabled": False,
+        "emailEnabled": False,
+        "googleEnabled": False,
+        "facebookEnabled": False,
+    }

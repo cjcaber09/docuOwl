@@ -47,6 +47,11 @@ def health(response: Response) -> dict[str, str]:
 
 @app.get("/api/config")
 def public_config() -> dict[str, bool]:
-    """Which optional features are on, so the frontend can hide Download and Forgot password."""
+    """Which optional features are on, so the frontend can show or hide them."""
     settings = get_settings()
-    return {"storageEnabled": settings.storage_enabled, "emailEnabled": settings.email_enabled}
+    return {
+        "storageEnabled": settings.storage_enabled,
+        "emailEnabled": settings.email_enabled,
+        "googleEnabled": settings.google_enabled,
+        "facebookEnabled": settings.facebook_enabled,
+    }

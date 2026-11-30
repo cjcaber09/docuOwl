@@ -60,3 +60,22 @@ uv run python -m scripts.cleanup_storage
 
 Until you verify your own domain in Resend, emails only reach your own Resend account address.
 With a domain, change `EMAIL_FROM` only.
+
+### Log in with Google
+
+1. In the Google Cloud Console, create a project, then **APIs & Services → OAuth consent screen**: External, Testing,
+   with your Google account as a test user. Only test users can log in while it's in Testing.
+2. **Credentials → Create credentials → OAuth client ID**, type **Web application**:
+   - Authorized JavaScript origin: `http://localhost:5173`
+   - Authorized redirect URI: `http://localhost:5173/api/auth/google/callback`
+3. In `backend/.env`, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+### Log in with Facebook
+
+1. At Meta for Developers, create an app and add the **Facebook Login** product.
+2. **Facebook Login → Settings**: Valid OAuth Redirect URI `http://localhost:5173/api/auth/facebook/callback`.
+3. **App settings → Basic**: App Domains `localhost`; add the Website platform with Site URL `http://localhost:5173/`.
+4. In `backend/.env`, set `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET`.
+
+While the app is in Development mode, only people with a role on it (admin, developer, tester) can log in.
+When deploying, register the same paths on your real web address.
