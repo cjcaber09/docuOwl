@@ -81,3 +81,42 @@ def test_demo_mode_needs_no_anthropic_key(monkeypatch):
     settings = Settings(_env_file=None, database_url="postgresql://u:p@h/db", chat_model="demo")
 
     assert settings.chat_model == "demo"
+
+
+STORAGE = {
+    "storage_bucket": "owl-documents",
+    "storage_endpoint": "https://project.storage.supabase.co/storage/v1/s3",
+    "storage_region": "eu-central-1",
+    "storage_access_key": "access",
+    "storage_secret_key": "secret",
+}
+
+
+def test_optional_features_are_off_without_settings():
+    settings = Settings(_env_file=None, database_url="postgresql://u:p@h/db")
+
+    assert settings.storage_enabled is False
+    assert settings.email_enabled is False
+
+
+def test_optional_features_are_on_with_every_setting():
+    settings = Settings(
+        _env_file=None,
+        database_url="postgresql://u:p@h/db",
+        resend_api_key="re_test",
+        email_from="Owl <onboarding@resend.dev>",
+        **STORAGE,
+    )
+
+    assert settings.storage_enabled is True
+    assert settings.email_enabled is True
+
+
+def test_some_storage_settings_are_an_error():
+    with pytest.raises(ValidationError, match="STORAGE_SECRET_KEY"):
+        Settings(_env_file=None, database_url="postgresql://u:p@h/db", **{**STORAGE, "storage_secret_key": ""})
+
+
+def test_some_email_settings_are_an_error():
+    with pytest.raises(ValidationError, match="EMAIL_FROM"):
+        Settings(_env_file=None, database_url="postgresql://u:p@h/db", resend_api_key="re_test")

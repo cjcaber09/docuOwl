@@ -6,10 +6,12 @@ from fastapi import FastAPI, Response, status
 from app.auth.csrf import require_same_origin
 from app.auth.routes import router as auth_router
 from app.chat.routes import router as chat_router
+from app.config import get_settings
 from app.database import SessionLocal, database_is_reachable
 from app.documents.routes import reject_oversized_uploads
 from app.documents.routes import router as documents_router
-from app.startup import check_database, clear_upload_folder, mark_interrupted_documents
+from app.documents.storage import get_file_store
+from app.startup import check_database, check_storage, clear_upload_folder, mark_interrupted_documents
 
 logger = logging.getLogger("owl")
 
@@ -20,6 +22,7 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as session:
         check_database(session)
         interrupted = mark_interrupted_documents(session)
+    check_storage(get_file_store())
     if interrupted:
         logger.warning("Marked %d interrupted document(s) as failed.", interrupted)
     clear_upload_folder()
@@ -44,8 +47,6 @@ def health(response: Response) -> dict[str, str]:
 
 @app.get("/api/config")
 def public_config() -> dict[str, bool]:
-    """Which optional features are on, so the frontend can hide Download and Forgot password.
-
-    Both are off until build step 8 adds the storage bucket and email settings.
-    """
-    return {"storageEnabled": False, "emailEnabled": False}
+    """Which optional features are on, so the frontend can hide Download and Forgot password."""
+    settings = get_settings()
+    return {"storageEnabled": settings.storage_enabled, "emailEnabled": settings.email_enabled}

@@ -4,6 +4,9 @@ from typing import Literal
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+STORAGE_SETTINGS = ("storage_bucket", "storage_endpoint", "storage_region", "storage_access_key", "storage_secret_key")
+EMAIL_SETTINGS = ("resend_api_key", "email_from")
+
 
 class Settings(BaseSettings):
     """Every setting Owl needs, read from environment variables or the .env file."""
@@ -27,6 +30,15 @@ class Settings(BaseSettings):
     # Needed only when chat_model is "claude". Create a key at https://platform.claude.com/
     anthropic_api_key: str = ""
     max_questions_per_day: int = Field(default=100, gt=0)
+    # Optional: keep original files in an S3-compatible bucket (Supabase Storage) for downloads. All five, or none.
+    storage_bucket: str = ""
+    storage_endpoint: str = ""
+    storage_region: str = ""
+    storage_access_key: str = ""
+    storage_secret_key: str = ""
+    # Optional: password reset emails through Resend (https://resend.com). Both, or neither.
+    resend_api_key: str = ""
+    email_from: str = ""
 
     @field_validator("database_url")
     @classmethod
@@ -47,6 +59,23 @@ class Settings(BaseSettings):
         if self.chat_model == "claude" and not self.anthropic_api_key:
             raise ValueError("ANTHROPIC_API_KEY is required unless CHAT_MODEL=demo.")
         return self
+
+    @model_validator(mode="after")
+    def optional_features_are_complete(self) -> "Settings":
+        # Half a feature is almost always a typo in .env, so say exactly what's missing.
+        for feature, names in (("storage", STORAGE_SETTINGS), ("email", EMAIL_SETTINGS)):
+            missing = [name.upper() for name in names if not getattr(self, name)]
+            if 0 < len(missing) < len(names):
+                raise ValueError(f"Set all {feature} settings or none. Missing: {', '.join(missing)}.")
+        return self
+
+    @property
+    def storage_enabled(self) -> bool:
+        return all(getattr(self, name) for name in STORAGE_SETTINGS)
+
+    @property
+    def email_enabled(self) -> bool:
+        return all(getattr(self, name) for name in EMAIL_SETTINGS)
 
     @property
     def cookie_secure(self) -> bool:

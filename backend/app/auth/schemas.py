@@ -33,3 +33,12 @@ class UserOut(BaseModel):
 
     id: uuid.UUID
     email: str
+
+
+class ForgotPasswordRequest(Credentials):
+    pass
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)

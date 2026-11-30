@@ -2,8 +2,10 @@
 
 import anthropic
 
+from app.auth.email import EmailError
 from app.chat.claude import AnswerEnd, CitedPassage, TextChunk
 from app.documents.embeddings import EmbeddingError
+from app.documents.storage import StoredFileMissing
 from app.models import EMBEDDING_DIMENSIONS
 
 
@@ -49,3 +51,45 @@ class FakeChatModel:
 
     def make_title(self, question, answer):
         return self.title
+
+
+class FakeFileStore:
+    """Stands in for the bucket: files kept in a dict."""
+
+    def __init__(self) -> None:
+        self.files: dict[str, bytes] = {}
+        self.fail_saves = False
+        self.reachable = True
+
+    def check(self) -> None:
+        if not self.reachable:
+            raise ConnectionError("bucket unreachable")
+
+    def save(self, key, path) -> None:
+        if self.fail_saves:
+            raise ConnectionError("bucket unreachable")
+        self.files[key] = path.read_bytes()
+
+    def open(self, key):
+        if key not in self.files:
+            raise StoredFileMissing(key)
+        return iter([self.files[key]])
+
+    def delete(self, key) -> None:
+        self.files.pop(key, None)
+
+    def list_keys(self, prefix) -> list[str]:
+        return sorted(key for key in self.files if key.startswith(prefix))
+
+
+class FakeEmailSender:
+    """Stands in for Resend: remembers every email instead of sending it."""
+
+    def __init__(self) -> None:
+        self.sent: list[dict[str, str]] = []
+        self.fail = False
+
+    def send(self, to: str, subject: str, text: str) -> None:
+        if self.fail:
+            raise EmailError("Resend answered HTTP 500")
+        self.sent.append({"to": to, "subject": subject, "text": text})

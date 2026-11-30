@@ -18,6 +18,14 @@ export default defineConfig({
         FRONTEND_URL: `http://localhost:${WEB_PORT}`,
         // Free by default: demo answers quote the best passage. CHAT_MODEL=claude npm run e2e uses Claude.
         CHAT_MODEL: process.env.CHAT_MODEL ?? "demo",
+        // Empty values win over backend/.env: no real bucket or emails from the test run.
+        STORAGE_BUCKET: "",
+        STORAGE_ENDPOINT: "",
+        STORAGE_REGION: "",
+        STORAGE_ACCESS_KEY: "",
+        STORAGE_SECRET_KEY: "",
+        RESEND_API_KEY: "",
+        EMAIL_FROM: "",
       },
       timeout: 120_000,
       reuseExistingServer: false,

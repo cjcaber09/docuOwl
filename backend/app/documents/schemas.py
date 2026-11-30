@@ -13,4 +13,5 @@ class DocumentOut(CamelModel):
     status: str
     failure_reason: str | None
     page_count: int | None
+    downloadable: bool
     created_at: datetime

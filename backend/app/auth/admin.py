@@ -10,6 +10,12 @@ class UnknownUserError(LookupError):
     """No account has that email."""
 
 
+def set_new_password(user: User, new_password: str) -> None:
+    """Changes the password and logs the user out on every device. The caller commits."""
+    user.password_hash = hash_password(new_password)
+    user.token_version += 1
+
+
 def reset_password(session: Session, email: str, new_password: str) -> None:
     """Set a new password and log the user out on every device."""
     if not MIN_PASSWORD_LENGTH <= len(new_password) <= MAX_PASSWORD_LENGTH:
@@ -17,6 +23,5 @@ def reset_password(session: Session, email: str, new_password: str) -> None:
     user = session.scalar(select(User).where(User.email == normalize_email(email)))
     if user is None:
         raise UnknownUserError(f"No account with the email {email.strip()}.")
-    user.password_hash = hash_password(new_password)
-    user.token_version += 1
+    set_new_password(user, new_password)
     session.commit()

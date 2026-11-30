@@ -61,6 +61,11 @@ class Document(Base):
     storage_key: Mapped[str | None] = mapped_column(String(512))
     created_at: Mapped[datetime] = created_at_column()
 
+    @property
+    def downloadable(self) -> bool:
+        """Has a copy in the bucket (set only once processing succeeded)."""
+        return self.storage_key is not None
+
 
 class Chunk(Base):
     __tablename__ = "chunks"

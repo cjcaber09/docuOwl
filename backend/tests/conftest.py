@@ -27,6 +27,17 @@ os.environ["FRONTEND_URL"] = "http://localhost:5173"
 os.environ["VOYAGE_API_KEY"] = "test-key-never-sent-to-voyage"
 # Tests never call Claude (a fake chat model stands in), but the setting must exist.
 os.environ["ANTHROPIC_API_KEY"] = "test-key-never-sent-to-anthropic"
+# The optional features stay off in tests even if backend/.env turns them on; tests use fakes instead.
+for optional_setting in (
+    "STORAGE_BUCKET",
+    "STORAGE_ENDPOINT",
+    "STORAGE_REGION",
+    "STORAGE_ACCESS_KEY",
+    "STORAGE_SECRET_KEY",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+):
+    os.environ[optional_setting] = ""
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -89,3 +100,29 @@ def fake_chat():
     app.dependency_overrides[get_chat_model] = lambda: model
     yield model
     app.dependency_overrides.pop(get_chat_model, None)
+
+
+@pytest.fixture
+def fake_file_store():
+    """Routes get a FakeFileStore instead of the bucket for the length of one test."""
+    from app.documents.storage import get_file_store
+    from app.main import app
+    from tests.fakes import FakeFileStore
+
+    store = FakeFileStore()
+    app.dependency_overrides[get_file_store] = lambda: store
+    yield store
+    app.dependency_overrides.pop(get_file_store, None)
+
+
+@pytest.fixture
+def fake_email():
+    """Routes get a FakeEmailSender instead of Resend for the length of one test."""
+    from app.auth.email import get_email_sender
+    from app.main import app
+    from tests.fakes import FakeEmailSender
+
+    sender = FakeEmailSender()
+    app.dependency_overrides[get_email_sender] = lambda: sender
+    yield sender
+    app.dependency_overrides.pop(get_email_sender, None)
