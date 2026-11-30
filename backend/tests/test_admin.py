@@ -1,8 +1,9 @@
 import pytest
+from sqlalchemy import select
 
 from app.auth.admin import UnknownUserError, reset_password
 from app.auth.passwords import hash_password, verify_password
-from app.models import User
+from app.models import User, UserIdentity
 
 
 def make_user(db):
@@ -33,3 +34,18 @@ def test_reset_rejects_a_short_password(db):
 
     with pytest.raises(ValueError):
         reset_password(db, "reader@example.com", "short")
+
+
+def test_new_password_removes_unverified_links_and_keeps_verified_ones(db):
+    user = make_user(db)
+    db.add_all(
+        [
+            UserIdentity(user_id=user.id, provider="facebook", provider_user_id="fb1", email_verified=False),
+            UserIdentity(user_id=user.id, provider="google", provider_user_id="g1", email_verified=True),
+        ]
+    )
+    db.commit()
+
+    reset_password(db, "reader@example.com", "new password 456")
+
+    assert [identity.provider for identity in db.scalars(select(UserIdentity))] == ["google"]
