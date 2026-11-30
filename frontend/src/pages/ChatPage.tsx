@@ -42,7 +42,9 @@ export function ChatPage() {
           {notFound ? (
             <p className="text-center text-muted-foreground">This conversation doesn't exist.</p>
           ) : loadFailed ? (
-            <p className="text-center text-destructive">Couldn't load this conversation. {conversation.error?.message}</p>
+            <p className="text-center text-destructive">
+              Couldn't load this conversation. {conversation.error?.message}
+            </p>
           ) : conversationId && conversation.isPending && !current ? (
             <p className="text-center text-muted-foreground">Loading the conversation…</p>
           ) : messages.length === 0 && !current ? (
@@ -50,16 +52,30 @@ export function ChatPage() {
           ) : (
             <>
               {messages.map((message) => (
-                <MessageBubble key={message.id} role={message.role} content={message.content} citations={message.citations} />
+                <MessageBubble
+                  key={message.id}
+                  role={message.role}
+                  content={message.content}
+                  citations={message.citations}
+                />
               ))}
-              {current && showPendingQuestion && <MessageBubble role="user" content={current.question} citations={[]} />}
+              {current && showPendingQuestion && (
+                <MessageBubble role="user" content={current.question} citations={[]} />
+              )}
               {current && current.error === null && (
                 <MessageBubble role="assistant" content={current.text || "…"} citations={current.citations} />
               )}
               {current?.error && (
-                <div role="alert" className="flex flex-col items-start gap-2 rounded-lg border border-destructive/40 p-3 text-sm">
+                <div
+                  role="alert"
+                  className="flex flex-col items-start gap-2 rounded-lg border border-destructive/40 p-3 text-sm"
+                >
                   <p className="text-destructive">{current.error}</p>
-                  <Button variant="outline" size="sm" onClick={() => void ask(current.conversationId, current.question)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void ask(current.conversationId, current.question)}
+                  >
                     Retry
                   </Button>
                 </div>

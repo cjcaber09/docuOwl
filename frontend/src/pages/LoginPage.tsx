@@ -26,7 +26,14 @@ export function LoginPage() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit((values) => login.mutate(values))} className="grid gap-4" noValidate>
-          <FormField id="email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
+          <FormField
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+            {...register("email")}
+          />
           <FormField
             id="password"
             label="Password"

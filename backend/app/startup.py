@@ -40,7 +40,9 @@ def check_storage(store: FileStore | None) -> None:
     try:
         store.check()
     except Exception as error:
-        raise StartupCheckError("Can't reach the storage bucket. Check the STORAGE_* settings in backend/.env.") from error
+        raise StartupCheckError(
+            "Can't reach the storage bucket. Check the STORAGE_* settings in backend/.env."
+        ) from error
 
 
 def mark_interrupted_documents(session: Session) -> int:

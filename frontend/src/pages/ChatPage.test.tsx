@@ -11,7 +11,10 @@ const CONVERSATION = {
 }
 
 function stubFetch(status: number, body: unknown) {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })))
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(body), { status })),
+  )
 }
 
 describe("ChatPage", () => {

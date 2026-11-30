@@ -31,7 +31,9 @@ def client_ip(request: Request) -> str:
 
 
 def too_many_attempts() -> HTTPException:
-    return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Please wait a few minutes and try again.")
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Please wait a few minutes and try again."
+    )
 
 
 def set_session_cookie(response: Response, user: User) -> None:
@@ -77,9 +79,7 @@ def login(body: LoginRequest, request: Request, response: Response, db: DbSessio
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(response: Response) -> None:
-    response.delete_cookie(
-        SESSION_COOKIE, path="/", httponly=True, secure=get_settings().cookie_secure, samesite="lax"
-    )
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=get_settings().cookie_secure, samesite="lax")
 
 
 @router.get("/me")

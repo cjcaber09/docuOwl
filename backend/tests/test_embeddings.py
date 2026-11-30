@@ -9,8 +9,12 @@ from app.documents.embeddings import BATCH_SIZE, EmbeddingError, VoyageEmbedder
 def voyage_reply(request: httpx.Request) -> httpx.Response:
     """Answers like Voyage: one embedding per input, here [len(text)] * 3, deliberately out of order."""
     body = json.loads(request.content)
-    data = [{"object": "embedding", "embedding": [float(len(text))] * 3, "index": i} for i, text in enumerate(body["input"])]
-    return httpx.Response(200, json={"object": "list", "data": data[::-1], "model": body["model"], "usage": {"total_tokens": 1}})
+    data = [
+        {"object": "embedding", "embedding": [float(len(text))] * 3, "index": i} for i, text in enumerate(body["input"])
+    ]
+    return httpx.Response(
+        200, json={"object": "list", "data": data[::-1], "model": body["model"], "usage": {"total_tokens": 1}}
+    )
 
 
 def make_embedder(handler, sleeps: list[float]) -> VoyageEmbedder:

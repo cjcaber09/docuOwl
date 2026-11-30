@@ -14,7 +14,12 @@ export function FormField({ id, label, error, ...inputProps }: FormFieldProps) {
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} {...inputProps} />
+      <Input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        {...inputProps}
+      />
       {error && (
         <p id={errorId} className="text-sm text-destructive">
           {error}

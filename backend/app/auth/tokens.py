@@ -34,5 +34,5 @@ def read_session_token(token: str) -> SessionClaims | None:
     try:
         payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGORITHM])
         return SessionClaims(user_id=uuid.UUID(payload["sub"]), token_version=int(payload["ver"]))
-    except (jwt.InvalidTokenError, KeyError, ValueError):
+    except jwt.InvalidTokenError, KeyError, ValueError:
         return None

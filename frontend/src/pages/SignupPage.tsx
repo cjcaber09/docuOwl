@@ -24,7 +24,14 @@ export function SignupPage() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit((values) => signup.mutate(values))} className="grid gap-4" noValidate>
-          <FormField id="email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
+          <FormField
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            error={errors.email?.message}
+            {...register("email")}
+          />
           <FormField
             id="password"
             label="Password"
@@ -42,7 +49,8 @@ export function SignupPage() {
             {...register("confirmPassword")}
           />
           <p className="text-xs text-muted-foreground">
-            To answer your questions, the text of your documents is sent to Voyage AI (for search) and Anthropic (for answers).
+            To answer your questions, the text of your documents is sent to Voyage AI (for search) and Anthropic (for
+            answers).
           </p>
           <FormError message={signup.error?.message} />
           <Button type="submit" disabled={signup.isPending}>

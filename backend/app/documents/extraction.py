@@ -61,8 +61,7 @@ def _extract_pdf(path: Path, max_pages: int) -> ExtractedText:
         if page_count > max_pages:
             raise ExtractionError(f"PDFs can have at most {max_pages} pages.")
         sections = [
-            Section(page.extract_text() or "", page_number=number)
-            for number, page in enumerate(reader.pages, start=1)
+            Section(page.extract_text() or "", page_number=number) for number, page in enumerate(reader.pages, start=1)
         ]
     except PdfReadError:
         raise ExtractionError("This PDF couldn't be read.") from None

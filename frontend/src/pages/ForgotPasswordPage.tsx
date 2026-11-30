@@ -29,7 +29,14 @@ export function ForgotPasswordPage() {
           </p>
         ) : (
           <form onSubmit={handleSubmit((values) => forgot.mutate(values))} className="grid gap-4" noValidate>
-            <FormField id="email" label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
+            <FormField
+              id="email"
+              label="Email"
+              type="email"
+              autoComplete="email"
+              error={errors.email?.message}
+              {...register("email")}
+            />
             <FormError message={forgot.error?.message} />
             <Button type="submit" disabled={forgot.isPending}>
               {forgot.isPending ? "Sending…" : "Send reset link"}

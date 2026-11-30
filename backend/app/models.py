@@ -118,7 +118,9 @@ class Conversation(Base):
     user_id: Mapped[uuid.UUID] = user_id_column()
     title: Mapped[str] = mapped_column(String(200), default="New conversation", server_default="New conversation")
     created_at: Mapped[datetime] = created_at_column()
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class Message(Base):

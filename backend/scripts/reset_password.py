@@ -1,6 +1,6 @@
 """Reset a user's password from the command line.
 
-    uv run python -m scripts.reset_password reader@example.com
+uv run python -m scripts.reset_password reader@example.com
 """
 
 import sys

@@ -52,9 +52,7 @@ async def reject_oversized_uploads(request: Request, call_next):
 
 @router.get("")
 def list_documents(user: CurrentUser, db: DbSession) -> list[DocumentOut]:
-    documents = db.scalars(
-        select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc())
-    )
+    documents = db.scalars(select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc()))
     return [DocumentOut.model_validate(document) for document in documents]
 
 
@@ -129,9 +127,7 @@ def create_document_row(
 def delete_document(document_id: uuid.UUID, user: CurrentUser, db: DbSession, file_store: FileStoreDep) -> None:
     # Filtering by user_id too means another user's document looks exactly like a missing one.
     deleted = db.execute(
-        delete(Document)
-        .where(Document.id == document_id, Document.user_id == user.id)
-        .returning(Document.storage_key)
+        delete(Document).where(Document.id == document_id, Document.user_id == user.id).returning(Document.storage_key)
     ).first()
     db.commit()
     if deleted is None:

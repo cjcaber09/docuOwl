@@ -19,6 +19,7 @@ uv run alembic upgrade head  # create or update the tables
 | Command | What it does |
 |---|---|
 | `uv run fastapi dev app/main.py` | Start the API at http://localhost:8000 (docs at /docs) |
+| `uv run ruff format .` | Format all Python code (lines up to 120 characters). The frontend's equivalent is `npm run format` in `frontend/` |
 | `uv run pytest` | Run the tests (uses `.env.test`, never your real database). Don't run it at the same time as the frontend's `npm run e2e`: both use the test database and would disturb each other |
 | `uv run alembic revision --autogenerate -m "describe the change"` | Create a migration after changing `app/models.py` (always read it before applying) |
 | `uv run alembic upgrade head` | Apply new migrations to the database in `.env` |
