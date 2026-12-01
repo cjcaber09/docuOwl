@@ -1,8 +1,11 @@
 """Stand-ins for paid services, so tests need no network and cost nothing."""
 
+from urllib.parse import urlencode
+
 import anthropic
 
 from app.auth.email import EmailError
+from app.auth.oauth import OAuthError, OAuthProfile
 from app.chat.claude import AnswerEnd, CitedPassage, TextChunk
 from app.documents.embeddings import EmbeddingError
 from app.documents.storage import StoredFileMissing
@@ -93,3 +96,23 @@ class FakeEmailSender:
         if self.fail:
             raise EmailError("Resend answered HTTP 500")
         self.sent.append({"to": to, "subject": subject, "text": text})
+
+
+class FakeOAuthProvider:
+    """Stands in for Google: a scripted profile, and the codes it was asked about."""
+
+    def __init__(self, name: str = "google") -> None:
+        self.name = name
+        self.profile = OAuthProfile(provider_user_id="g-1", email="reader@example.com", email_verified=True)
+        self.fail = False
+        self.exchanges: list[tuple[str, str, str]] = []
+
+    def authorize_url(self, state, code_challenge, redirect_uri):
+        params = {"state": state, "code_challenge": code_challenge, "redirect_uri": redirect_uri}
+        return f"https://provider.example/auth?{urlencode(params)}"
+
+    def fetch_profile(self, code, code_verifier, redirect_uri):
+        self.exchanges.append((code, code_verifier, redirect_uri))
+        if self.fail:
+            raise OAuthError("provider down")
+        return self.profile

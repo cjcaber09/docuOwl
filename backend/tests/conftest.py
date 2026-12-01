@@ -132,3 +132,16 @@ def fake_email():
     app.dependency_overrides[get_email_sender] = lambda: sender
     yield sender
     app.dependency_overrides.pop(get_email_sender, None)
+
+
+@pytest.fixture
+def fake_google():
+    """Google login is on for one test, answered by a FakeOAuthProvider."""
+    from app.auth.oauth import get_oauth_providers
+    from app.main import app
+    from tests.fakes import FakeOAuthProvider
+
+    provider = FakeOAuthProvider("google")
+    app.dependency_overrides[get_oauth_providers] = lambda: {"google": provider}
+    yield provider
+    app.dependency_overrides.pop(get_oauth_providers, None)
