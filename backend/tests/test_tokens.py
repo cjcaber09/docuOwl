@@ -3,7 +3,13 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 
-from app.auth.tokens import create_session_token, read_session_token
+from app.auth.tokens import (
+    OAuthState,
+    create_oauth_state_token,
+    create_session_token,
+    read_oauth_state_token,
+    read_session_token,
+)
 
 
 def test_token_round_trip():
@@ -33,3 +39,24 @@ def test_token_signed_with_another_secret_is_rejected():
     forged = jwt.encode({"sub": str(uuid.uuid4()), "ver": 0}, "some-other-secret-" * 4, algorithm="HS256")
 
     assert read_session_token(forged) is None
+
+
+STATE = OAuthState(provider="google", state="state-1", code_verifier="verifier-1")
+
+
+def test_oauth_state_round_trips():
+    assert read_oauth_state_token(create_oauth_state_token(STATE)) == STATE
+
+
+def test_oauth_state_expires_after_ten_minutes():
+    old = create_oauth_state_token(STATE, now=datetime.now(UTC) - timedelta(minutes=11))
+
+    assert read_oauth_state_token(old) is None
+
+
+def test_oauth_state_is_never_a_login_token():
+    assert read_session_token(create_oauth_state_token(STATE)) is None
+
+
+def test_a_login_token_is_never_an_oauth_state():
+    assert read_oauth_state_token(create_session_token(uuid.uuid4(), 0)) is None
