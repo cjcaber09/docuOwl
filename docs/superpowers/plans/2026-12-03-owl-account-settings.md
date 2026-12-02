@@ -287,7 +287,7 @@ class UserOut(CamelModel):
     created_at: datetime
 ```
 
-(`ConfigDict` may now be unused in this file; remove it from the pydantic import if Ruff or the tests complain.)
+`ConfigDict` is now unused in this file: remove it from the `pydantic` import.
 
 Create `backend/app/auth/account.py`:
 
@@ -798,7 +798,7 @@ export type User = {
 Create `frontend/src/components/AccountMenu.test.tsx`:
 
 ```tsx
-import { fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { AccountMenu } from "@/components/AccountMenu"
 import { SidebarProvider } from "@/components/ui/sidebar"
@@ -869,7 +869,8 @@ describe("AccountMenu", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }))
 
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/auth/logout"))).toBe(false)
-    expect(document.body.style.pointerEvents).not.toBe("none") // the page is still clickable
+    // The page must be clickable again once the dialog has closed (a frozen page stays "none" and fails).
+    await waitFor(() => expect(document.body.style.pointerEvents).not.toBe("none"))
   })
 
   it("logs out after the user confirms", async () => {
