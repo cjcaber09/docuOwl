@@ -1,17 +1,22 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { FormError } from "@/components/FormError"
 import { FormField } from "@/components/FormField"
+import { SocialLoginButtons } from "@/components/SocialLoginButtons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAppConfig } from "@/hooks/useAppConfig"
 import { useLogin } from "@/hooks/useAuth"
+import { enabledProviders, socialLoginError } from "@/lib/socialLogin"
 import { loginSchema, type LoginValues } from "@/lib/validation"
 
 export function LoginPage() {
   const config = useAppConfig()
   const login = useLogin()
+  // After a Google or Facebook login that didn't work, the backend sends the browser here with ?error=<code>.
+  const [searchParams] = useSearchParams()
+  const socialError = socialLoginError(searchParams.get("error"))
   const {
     register,
     handleSubmit,
@@ -24,7 +29,8 @@ export function LoginPage() {
         <CardTitle>Log in</CardTitle>
         <CardDescription>Chat with your own documents.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-4">
+        <SocialLoginButtons providers={enabledProviders(config.data)} />
         <form onSubmit={handleSubmit((values) => login.mutate(values))} className="grid gap-4" noValidate>
           <FormField
             id="email"
@@ -47,7 +53,7 @@ export function LoginPage() {
               Forgot password?
             </Link>
           )}
-          <FormError message={login.error?.message} />
+          <FormError message={login.error?.message ?? socialError} />
           <Button type="submit" disabled={login.isPending}>
             {login.isPending ? "Logging in…" : "Log in"}
           </Button>

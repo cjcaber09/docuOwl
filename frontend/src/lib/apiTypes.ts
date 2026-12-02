@@ -8,6 +8,8 @@ export type User = {
 export type AppConfig = {
   storageEnabled: boolean
   emailEnabled: boolean
+  googleEnabled: boolean
+  facebookEnabled: boolean
 }
 
 export type DocumentStatus = "processing" | "ready" | "failed"

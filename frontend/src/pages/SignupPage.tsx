@@ -3,13 +3,18 @@ import { useForm } from "react-hook-form"
 import { Link } from "react-router"
 import { FormError } from "@/components/FormError"
 import { FormField } from "@/components/FormField"
+import { PrivacyNote } from "@/components/PrivacyNote"
+import { SocialLoginButtons } from "@/components/SocialLoginButtons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { useAppConfig } from "@/hooks/useAppConfig"
 import { useSignup } from "@/hooks/useAuth"
+import { enabledProviders } from "@/lib/socialLogin"
 import { signupSchema, type SignupValues } from "@/lib/validation"
 
 export function SignupPage() {
   const signup = useSignup()
+  const providers = enabledProviders(useAppConfig().data)
   const {
     register,
     handleSubmit,
@@ -22,7 +27,8 @@ export function SignupPage() {
         <CardTitle>Create your account</CardTitle>
         <CardDescription>Upload your documents and ask Owl about them.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-4">
+        <SocialLoginButtons providers={providers} />
         <form onSubmit={handleSubmit((values) => signup.mutate(values))} className="grid gap-4" noValidate>
           <FormField
             id="email"
@@ -48,10 +54,8 @@ export function SignupPage() {
             error={errors.confirmPassword?.message}
             {...register("confirmPassword")}
           />
-          <p className="text-xs text-muted-foreground">
-            To answer your questions, the text of your documents is sent to Voyage AI (for search) and Anthropic (for
-            answers).
-          </p>
+          {/* With provider buttons the note is shown under them, so it isn't repeated here. */}
+          {providers.length === 0 && <PrivacyNote />}
           <FormError message={signup.error?.message} />
           <Button type="submit" disabled={signup.isPending}>
             {signup.isPending ? "Creating account…" : "Sign up"}
