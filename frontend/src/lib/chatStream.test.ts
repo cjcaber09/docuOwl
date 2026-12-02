@@ -12,7 +12,12 @@ function stubStreamingFetch(status: number, pieces: string[]) {
   }
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => ({ ok: status < 400, status, body: { getReader: () => reader }, text: async () => pieces.join("") })),
+    vi.fn(async () => ({
+      ok: status < 400,
+      status,
+      body: { getReader: () => reader },
+      text: async () => pieces.join(""),
+    })),
   )
 }
 

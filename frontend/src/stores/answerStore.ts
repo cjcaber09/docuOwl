@@ -21,10 +21,14 @@ type AnswerState = {
 
 export const useAnswerStore = create<AnswerState>()((set) => ({
   answer: null,
-  start: (conversationId, question) => set({ answer: { conversationId, question, text: "", citations: [], error: null } }),
-  addText: (text) => set((state) => (state.answer ? { answer: { ...state.answer, text: state.answer.text + text } } : state)),
+  start: (conversationId, question) =>
+    set({ answer: { conversationId, question, text: "", citations: [], error: null } }),
+  addText: (text) =>
+    set((state) => (state.answer ? { answer: { ...state.answer, text: state.answer.text + text } } : state)),
   addCitation: (citation) =>
-    set((state) => (state.answer ? { answer: { ...state.answer, citations: [...state.answer.citations, citation] } } : state)),
+    set((state) =>
+      state.answer ? { answer: { ...state.answer, citations: [...state.answer.citations, citation] } } : state,
+    ),
   fail: (message) => set((state) => (state.answer ? { answer: { ...state.answer, error: message } } : state)),
   clear: () => set({ answer: null }),
 }))

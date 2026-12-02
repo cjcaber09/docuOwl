@@ -2,7 +2,18 @@ import uuid
 from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -26,9 +37,28 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(320), unique=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
+    # None for people who only log in with Google or Facebook.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     # Increased on password reset; every login token carries this number, so old tokens stop working.
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class UserIdentity(Base):
+    """A Google or Facebook account that can log in as an Owl user."""
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_user_id", name="uq_user_identities_provider_user"),
+        CheckConstraint("provider IN ('google', 'facebook')", name="ck_user_identities_provider"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = user_id_column()
+    provider: Mapped[str] = mapped_column(String(20))
+    provider_user_id: Mapped[str] = mapped_column(String(255))
+    # Whether the provider confirmed the email. Unverified links are removed when a password is set.
+    email_verified: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = created_at_column()
 
 
@@ -88,7 +118,9 @@ class Conversation(Base):
     user_id: Mapped[uuid.UUID] = user_id_column()
     title: Mapped[str] = mapped_column(String(200), default="New conversation", server_default="New conversation")
     created_at: Mapped[datetime] = created_at_column()
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class Message(Base):

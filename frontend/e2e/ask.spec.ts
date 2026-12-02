@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 
-const NOTES = "# Refunds\nPro plans can be refunded within 30 days of payment.\n\n# Annual plans\nUnused full months are refunded pro rata.\n"
+const NOTES =
+  "# Refunds\nPro plans can be refunded within 30 days of payment.\n\n# Annual plans\nUnused full months are refunded pro rata.\n"
 
 test("sign up, upload a file, ask, and get a cited answer", async ({ page }) => {
   const email = `e2e-${Date.now()}@example.com`

@@ -18,7 +18,10 @@ function renderWithToken() {
 
 describe("ResetPasswordPage", () => {
   it("sends the token and goes to the login page", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 204 })),
+    )
 
     renderWithToken()
 
@@ -29,7 +32,10 @@ describe("ResetPasswordPage", () => {
 
   it("explains an invalid or expired link", async () => {
     const detail = "This reset link is invalid or has expired."
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail }), { status: 400 })))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ detail }), { status: 400 })),
+    )
 
     renderWithToken()
 

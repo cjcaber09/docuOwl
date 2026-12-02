@@ -80,9 +80,7 @@ def get_conversation(conversation_id: uuid.UUID, user: CurrentUser, db: DbSessio
 
 @router.delete("/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(conversation_id: uuid.UUID, user: CurrentUser, db: DbSession) -> None:
-    result = db.execute(
-        delete(Conversation).where(Conversation.id == conversation_id, Conversation.user_id == user.id)
-    )
+    result = db.execute(delete(Conversation).where(Conversation.id == conversation_id, Conversation.user_id == user.id))
     db.commit()
     if result.rowcount == 0:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)

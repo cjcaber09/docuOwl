@@ -120,3 +120,28 @@ def test_some_storage_settings_are_an_error():
 def test_some_email_settings_are_an_error():
     with pytest.raises(ValidationError, match="EMAIL_FROM"):
         Settings(_env_file=None, database_url="postgresql://u:p@h/db", resend_api_key="re_test")
+
+
+def test_social_login_is_off_without_settings_and_on_with_them():
+    off = Settings(_env_file=None, database_url="postgresql://u:p@h/db")
+    on = Settings(
+        _env_file=None,
+        database_url="postgresql://u:p@h/db",
+        google_client_id="id.apps.googleusercontent.com",
+        google_client_secret="google-secret",
+        facebook_app_id="1234",
+        facebook_app_secret="facebook-secret",
+    )
+
+    assert (off.google_enabled, off.facebook_enabled) == (False, False)
+    assert (on.google_enabled, on.facebook_enabled) == (True, True)
+
+
+def test_half_the_google_settings_are_an_error():
+    with pytest.raises(ValidationError, match="GOOGLE_CLIENT_SECRET"):
+        Settings(_env_file=None, database_url="postgresql://u:p@h/db", google_client_id="id")
+
+
+def test_half_the_facebook_settings_are_an_error():
+    with pytest.raises(ValidationError, match="FACEBOOK_APP_SECRET"):
+        Settings(_env_file=None, database_url="postgresql://u:p@h/db", facebook_app_id="1234")

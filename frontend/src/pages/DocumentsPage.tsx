@@ -70,7 +70,11 @@ export function DocumentsPage() {
                   <div className="flex justify-end gap-1">
                     {storageEnabled && document.downloadable && (
                       <Button asChild variant="ghost" size="icon">
-                        <a href={`/api/documents/${document.id}/download`} download aria-label={`Download ${document.filename}`}>
+                        <a
+                          href={`/api/documents/${document.id}/download`}
+                          download
+                          aria-label={`Download ${document.filename}`}
+                        >
                           <Download />
                         </a>
                       </Button>

@@ -1,10 +1,11 @@
 """enable pgvector
 
 Revision ID: 3f81f075ecf0
-Revises: 
+Revises:
 Create Date: 2026-11-19 01:59:03.851021
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -13,7 +14,7 @@ import pgvector.sqlalchemy
 
 
 # revision identifiers, used by Alembic.
-revision: str = '3f81f075ecf0'
+revision: str = "3f81f075ecf0"
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

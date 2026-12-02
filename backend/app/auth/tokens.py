@@ -34,5 +34,41 @@ def read_session_token(token: str) -> SessionClaims | None:
     try:
         payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGORITHM])
         return SessionClaims(user_id=uuid.UUID(payload["sub"]), token_version=int(payload["ver"]))
-    except (jwt.InvalidTokenError, KeyError, ValueError):
+    except jwt.InvalidTokenError, KeyError, ValueError:
+        return None
+
+
+OAUTH_STATE_LIFETIME = timedelta(minutes=10)
+# A different audience from login tokens: PyJWT then refuses each kind of token in the other's place.
+OAUTH_AUDIENCE = "owl-oauth"
+
+
+@dataclass(frozen=True)
+class OAuthState:
+    """What the browser carries between "Continue with Google" and Google sending it back."""
+
+    provider: str
+    state: str
+    code_verifier: str
+
+
+def create_oauth_state_token(value: OAuthState, now: datetime | None = None) -> str:
+    issued_at = now or datetime.now(UTC)
+    payload = {
+        "aud": OAUTH_AUDIENCE,
+        "provider": value.provider,
+        "state": value.state,
+        "verifier": value.code_verifier,
+        "iat": issued_at,
+        "exp": issued_at + OAUTH_STATE_LIFETIME,
+    }
+    return jwt.encode(payload, get_settings().jwt_secret, algorithm=ALGORITHM)
+
+
+def read_oauth_state_token(token: str) -> OAuthState | None:
+    """The saved state if the token is genuine, meant for OAuth and not expired, otherwise None."""
+    try:
+        payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGORITHM], audience=OAUTH_AUDIENCE)
+        return OAuthState(provider=payload["provider"], state=payload["state"], code_verifier=payload["verifier"])
+    except jwt.InvalidTokenError, KeyError:
         return None

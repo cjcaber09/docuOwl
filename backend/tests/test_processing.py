@@ -28,7 +28,9 @@ def chunks_of(db, document_id):
 
 
 def test_pdf_becomes_ready_with_one_chunk_per_page(db, tmp_path):
-    document, path = make_document(db, tmp_path, "pdf", make_pdf(["Refunds take 30 days.", "Annual plans are pro rata."]))
+    document, path = make_document(
+        db, tmp_path, "pdf", make_pdf(["Refunds take 30 days.", "Annual plans are pro rata."])
+    )
     embedder = FakeEmbedder()
 
     process_document(document.id, path, embedder)

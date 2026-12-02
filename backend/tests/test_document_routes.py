@@ -19,7 +19,16 @@ def test_upload_is_processed_and_listed(client, fake_embedder):
     assert response.status_code == 201
     assert response.json()["status"] == "processing"
     listed = client.get("/api/documents").json()
-    assert set(listed[0]) == {"id", "filename", "fileType", "status", "failureReason", "pageCount", "downloadable", "createdAt"}
+    assert set(listed[0]) == {
+        "id",
+        "filename",
+        "fileType",
+        "status",
+        "failureReason",
+        "pageCount",
+        "downloadable",
+        "createdAt",
+    }
     assert listed[0]["filename"] == "notes.md"
     assert listed[0]["fileType"] == "md"
     assert listed[0]["status"] == "ready"

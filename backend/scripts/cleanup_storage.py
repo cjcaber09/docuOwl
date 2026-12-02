@@ -1,7 +1,7 @@
 """Remove stored files that no document points to.
 
-    uv run python -m scripts.cleanup_storage --dry-run
-    uv run python -m scripts.cleanup_storage
+uv run python -m scripts.cleanup_storage --dry-run
+uv run python -m scripts.cleanup_storage
 """
 
 import sys

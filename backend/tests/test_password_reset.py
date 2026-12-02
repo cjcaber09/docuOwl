@@ -1,10 +1,10 @@
 import re
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.auth.reset import INVALID_LINK, SENT_MESSAGE
-from app.models import PasswordReset
+from app.models import PasswordReset, User, UserIdentity
 from tests.helpers import sign_up
 
 NEW_PASSWORD = "a brand new password"
@@ -116,3 +116,15 @@ def test_email_trouble_still_gives_the_same_answer(client, fake_email):
 def test_reset_is_off_without_email(client):
     assert forgot(client).status_code == 404
     assert reset(client, "anything").status_code == 404
+
+
+def test_reset_link_removes_unverified_links(client, fake_email, db):
+    sign_up(client)
+    user = db.scalar(select(User))
+    db.add(UserIdentity(user_id=user.id, provider="facebook", provider_user_id="fb1", email_verified=False))
+    db.commit()
+    forgot(client)
+
+    reset(client, token_from(fake_email.sent[0]))
+
+    assert db.scalars(select(UserIdentity)).all() == []

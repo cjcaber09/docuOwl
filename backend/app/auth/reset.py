@@ -51,7 +51,9 @@ def create_reset_email(db: Session, email: str, frontend_url: str) -> ResetEmail
     db.add(PasswordReset(user_id=user.id, token_hash=hash_token(token), expires_at=datetime.now(UTC) + RESET_LIFETIME))
     db.commit()
     # Built from the FRONTEND_URL setting, never from the request, so nobody can point the link elsewhere.
-    return ResetEmail(to=user.email, subject=SUBJECT, text=reset_email_text(f"{frontend_url}/reset-password?token={token}"))
+    return ResetEmail(
+        to=user.email, subject=SUBJECT, text=reset_email_text(f"{frontend_url}/reset-password?token={token}")
+    )
 
 
 def send_reset_email(sender: EmailSender, email: ResetEmail) -> None:
@@ -77,9 +79,11 @@ def complete_reset(db: Session, token: str, new_password: str) -> bool:
     if reset is None:
         return False
     user = db.get(User, reset.user_id)
-    set_new_password(user, new_password)
+    set_new_password(db, user, new_password)
     db.execute(
-        update(PasswordReset).where(PasswordReset.user_id == user.id, PasswordReset.used_at.is_(None)).values(used_at=now)
+        update(PasswordReset)
+        .where(PasswordReset.user_id == user.id, PasswordReset.used_at.is_(None))
+        .values(used_at=now)
     )
     db.commit()
     return True

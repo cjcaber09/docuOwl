@@ -15,7 +15,9 @@ real_env = dotenv_values(BACKEND_DIR / ".env")
 if not test_env.get("DATABASE_URL"):
     raise RuntimeError("Create backend/.env.test with DATABASE_URL pointing at your owl-test Supabase project.")
 if test_env["DATABASE_URL"] == real_env.get("DATABASE_URL"):
-    raise RuntimeError("Refusing to run: .env.test and .env point at the same database. Tests would wipe your real data.")
+    raise RuntimeError(
+        "Refusing to run: .env.test and .env point at the same database. Tests would wipe your real data."
+    )
 
 # Environment variables win over the .env file, so the app now uses the test database.
 os.environ["DATABASE_URL"] = test_env["DATABASE_URL"]
@@ -36,6 +38,10 @@ for optional_setting in (
     "STORAGE_SECRET_KEY",
     "RESEND_API_KEY",
     "EMAIL_FROM",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "FACEBOOK_APP_ID",
+    "FACEBOOK_APP_SECRET",
 ):
     os.environ[optional_setting] = ""
 
@@ -126,3 +132,16 @@ def fake_email():
     app.dependency_overrides[get_email_sender] = lambda: sender
     yield sender
     app.dependency_overrides.pop(get_email_sender, None)
+
+
+@pytest.fixture
+def fake_google():
+    """Google login is on for one test, answered by a FakeOAuthProvider."""
+    from app.auth.oauth import get_oauth_providers
+    from app.main import app
+    from tests.fakes import FakeOAuthProvider
+
+    provider = FakeOAuthProvider("google")
+    app.dependency_overrides[get_oauth_providers] = lambda: {"google": provider}
+    yield provider
+    app.dependency_overrides.pop(get_oauth_providers, None)

@@ -5,6 +5,7 @@ Revises: 83380c96823e
 Create Date: 2026-11-19 02:01:54.414902
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -13,8 +14,8 @@ import pgvector.sqlalchemy
 
 
 # revision identifiers, used by Alembic.
-revision: str = '2b61adc00c22'
-down_revision: Union[str, Sequence[str], None] = '83380c96823e'
+revision: str = "2b61adc00c22"
+down_revision: Union[str, Sequence[str], None] = "83380c96823e"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

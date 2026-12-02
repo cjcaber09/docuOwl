@@ -6,6 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 STORAGE_SETTINGS = ("storage_bucket", "storage_endpoint", "storage_region", "storage_access_key", "storage_secret_key")
 EMAIL_SETTINGS = ("resend_api_key", "email_from")
+GOOGLE_SETTINGS = ("google_client_id", "google_client_secret")
+FACEBOOK_SETTINGS = ("facebook_app_id", "facebook_app_secret")
+# Each optional feature is on when all of its settings are set, and off when none are.
+OPTIONAL_FEATURES = {
+    "storage": STORAGE_SETTINGS,
+    "email": EMAIL_SETTINGS,
+    "Google login": GOOGLE_SETTINGS,
+    "Facebook login": FACEBOOK_SETTINGS,
+}
 
 
 class Settings(BaseSettings):
@@ -39,6 +48,12 @@ class Settings(BaseSettings):
     # Optional: password reset emails through Resend (https://resend.com). Both, or neither.
     resend_api_key: str = ""
     email_from: str = ""
+    # Optional: "Continue with Google" (Google Cloud Console → Credentials → OAuth client ID). Both, or neither.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    # Optional: "Continue with Facebook" (Meta for Developers → your app → App settings → Basic). Both, or neither.
+    facebook_app_id: str = ""
+    facebook_app_secret: str = ""
 
     @field_validator("database_url")
     @classmethod
@@ -63,19 +78,30 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def optional_features_are_complete(self) -> "Settings":
         # Half a feature is almost always a typo in .env, so say exactly what's missing.
-        for feature, names in (("storage", STORAGE_SETTINGS), ("email", EMAIL_SETTINGS)):
+        for feature, names in OPTIONAL_FEATURES.items():
             missing = [name.upper() for name in names if not getattr(self, name)]
             if 0 < len(missing) < len(names):
                 raise ValueError(f"Set all {feature} settings or none. Missing: {', '.join(missing)}.")
         return self
 
+    def _all_set(self, names: tuple[str, ...]) -> bool:
+        return all(getattr(self, name) for name in names)
+
     @property
     def storage_enabled(self) -> bool:
-        return all(getattr(self, name) for name in STORAGE_SETTINGS)
+        return self._all_set(STORAGE_SETTINGS)
 
     @property
     def email_enabled(self) -> bool:
-        return all(getattr(self, name) for name in EMAIL_SETTINGS)
+        return self._all_set(EMAIL_SETTINGS)
+
+    @property
+    def google_enabled(self) -> bool:
+        return self._all_set(GOOGLE_SETTINGS)
+
+    @property
+    def facebook_enabled(self) -> bool:
+        return self._all_set(FACEBOOK_SETTINGS)
 
     @property
     def cookie_secure(self) -> bool:
