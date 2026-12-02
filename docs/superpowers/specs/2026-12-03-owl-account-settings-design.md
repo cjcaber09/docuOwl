@@ -45,7 +45,11 @@ Inside the normal app layout (sidebar on the left), and only for logged-in users
   - a text field and a Save button; 1–60 characters after trimming;
   - an empty field saves "no name";
   - after saving: the toast "Profile saved." and the sidebar shows the new name.
-- **How you log in**: one line each for Password, Google and Facebook, showing "On" or "Off". Facebook and Google lines appear only when that provider is switched on, or the account already uses it.
+- **How you log in**: one line each:
+  - Password: "Set" or "Not set";
+  - Google and Facebook: "Connected" or "Not connected", shown only when that provider is switched on or the account already uses it.
+
+  These lines only inform: this page can't link or unlink accounts (§10).
 - **Member since**: the account's creation date.
 
 **Security**
@@ -54,6 +58,7 @@ Inside the normal app layout (sidebar on the left), and only for logged-in users
   - after saving: the toast "Password changed. Other devices are logged out." You stay logged in here.
 - **Set a password**, when the account has no password (Google/Facebook only):
   - fields: new password and confirm, with no current password;
+  - only allowed within 10 minutes of logging in (§4). Otherwise the form is replaced by "For your safety, log in again with Google or Facebook, then set your password here." and a Log out button;
   - after saving: the toast "Password set. You can now also log in with your email and password."
 - **Log out everywhere**:
   - a button that asks first ("Log out everywhere?" / "This ends your session on every device, including this one.");
@@ -64,6 +69,7 @@ Inside the normal app layout (sidebar on the left), and only for logged-in users
 ### Database (one migration, after `5d2f8a91c3b7`)
 
 - `users.display_name`: `String(60)`, nullable.
+- Tests apply it to the test database automatically. The real `owl` database is upgraded only with the owner's OK, at the end of the work.
 
 ### `GET /api/auth/me` (and the signup and login answers) return more
 
@@ -73,13 +79,16 @@ Inside the normal app layout (sidebar on the left), and only for logged-in users
   "email": "reader@example.com",
   "displayName": "Ada",
   "hasPassword": true,
+  "canSetPassword": false,
   "providers": ["google"],
   "createdAt": "2026-11-19T…"
 }
 ```
 
 - `providers` lists the user's linked providers, sorted, from `user_identities`.
+- `canSetPassword` (`true`/`false`) is added: true when the account has no password and this session logged in within the last 10 minutes. The page uses it to show the form or the "log in again" message.
 - The output uses the shared `CamelModel`, like the rest of the API.
+- Sign-up and login return the same fuller shape. Tests that compare their whole answer are updated to match.
 
 ### `PATCH /api/auth/me` with `{"displayName": "Ada"}`
 
@@ -90,6 +99,9 @@ Inside the normal app layout (sidebar on the left), and only for logged-in users
 ### `POST /api/auth/change-password` with `{"currentPassword": "…", "newPassword": "…"}`
 
 - `currentPassword` is required when the account has a password: missing or wrong → 400 "Your current password is wrong." It's ignored for accounts without a password.
+- **Recent login for a first password.** An account without a password may set one only if this session's login token was issued within the last 10 minutes (its `iat`). Otherwise → 403 "For your safety, log in again with Google or Facebook, then set your password."
+  - Why: without this, anyone holding a session (an unlocked shared computer, a stolen cookie) could add a lasting password that "Log out everywhere" doesn't remove. Without email switched on, the real owner couldn't reset it.
+  - `SessionClaims` gains `issued_at`, read from the token's existing `iat`.
 - `newPassword` follows the sign-up rule (10–128 characters, 422 otherwise).
 - Counts against the existing per-IP login rate limit (429 when over).
 - On success:
@@ -126,6 +138,10 @@ All new routes need a login (401 otherwise), and the existing CSRF Origin check 
   - brought over from `feature/logout-confirm`;
   - extended with optional `open` and `onOpenChange`, so a menu item can open it after the menu closes (the trigger becomes optional);
   - `ConfirmDeleteDialog` keeps using it unchanged.
+- **Menu → dialog pattern** (avoids a known Radix problem where the page stays unclickable after a dialog opened from a menu closes):
+  - the menu item's `onSelect` only sets a "show the dialog" state;
+  - the dialog is rendered outside the menu;
+  - the account menu uses `modal={false}`.
 - **`components/AccountMenu.tsx`:** the footer row and its menu. It replaces `ThemeToggle.tsx` and the logout row; `LogoutButton` from the logout branch is not brought over.
 - **`pages/SettingsPage.tsx`:** the two sections, with forms in React Hook Form and Zod like the other forms. It's added to the router at `/settings` inside the logged-in routes.
 - **`hooks/useAuth.ts`:**
@@ -141,6 +157,7 @@ All new routes need a login (401 otherwise), and the existing CSRF Origin check 
 |---|---|
 | Display name over 60 characters | "Names can be up to 60 characters." under the field (checked before sending) |
 | Wrong current password | "Your current password is wrong." above the Save button |
+| Setting a first password long after logging in | "For your safety, log in again with Google or Facebook, then set your password." |
 | New password too short or the two don't match | The existing sign-up messages under the fields |
 | Too many tries | "Too many attempts. Please wait a few minutes and try again." |
 | Session already ended elsewhere | The existing 401 handling: back to Log in |
@@ -153,15 +170,20 @@ All new routes need a login (401 otherwise), and the existing CSRF Origin check 
 - `change-password`:
   - the right current password works, this client stays logged in, and another client with the old cookie gets 401;
   - a wrong current password → 400 and the password is unchanged;
-  - a password-less account sets one without a current password and can then log in with it;
+  - a password-less account with a fresh login sets one without a current password and can then log in with it;
+  - a password-less account whose login is older than 10 minutes → 403, and no password is set;
+  - `/me` reports `canSetPassword` true for a fresh password-less session, and false for an old one or for a password account;
   - unverified identities are **kept**;
   - needs a login.
 - `logout-everywhere`: afterwards `/me` → 401, for this client and another one.
 - The existing reset and admin tests still pass, and still remove unverified links.
 
 **Frontend (Vitest):**
-- `AccountMenu` shows the name (or email) and its initial; Log out asks first, Cancel keeps you logged in, and confirming logs out.
-- `SettingsPage` shows "Set a password" with no current-password field for a password-less account, and "Change password" with it otherwise.
+- `AccountMenu` shows the name (or email) and its initial; Log out asks first, Cancel keeps you logged in (and the page is still clickable afterwards), and confirming logs out.
+- `SettingsPage`:
+  - shows "Set a password" with no current-password field when `canSetPassword` is true;
+  - shows the "log in again" message when the account has no password and `canSetPassword` is false;
+  - shows "Change password" with the current-password field for a password account.
 - Saving a display name sends the trimmed name.
 
 **By hand:** the walkthrough of the menu, the settings page, and a password change seen from two browsers.
