@@ -10,15 +10,18 @@ class UnknownUserError(LookupError):
     """No account has that email."""
 
 
-def set_new_password(db: Session, user: User, new_password: str) -> None:
+def set_new_password(db: Session, user: User, new_password: str, *, remove_unverified_links: bool) -> None:
     """Changes the password and logs the user out on every device. The caller commits.
 
-    Setting a password proves who owns the email, so Google or Facebook links that came from an
-    unverified email are removed: they must not keep access to this account.
+    remove_unverified_links: True when the change proves who owns the email (a reset link sent to the
+    inbox, or the admin acting for the owner). Google or Facebook links that came from an unverified
+    email are then removed, so they can't keep access. False when the person is simply logged in,
+    which proves nothing about the email (and they may be logged in through that very link).
     """
     user.password_hash = hash_password(new_password)
     user.token_version += 1
-    db.execute(delete(UserIdentity).where(UserIdentity.user_id == user.id, UserIdentity.email_verified.is_(False)))
+    if remove_unverified_links:
+        db.execute(delete(UserIdentity).where(UserIdentity.user_id == user.id, UserIdentity.email_verified.is_(False)))
 
 
 def reset_password(session: Session, email: str, new_password: str) -> None:
@@ -28,5 +31,5 @@ def reset_password(session: Session, email: str, new_password: str) -> None:
     user = session.scalar(select(User).where(User.email == normalize_email(email)))
     if user is None:
         raise UnknownUserError(f"No account with the email {email.strip()}.")
-    set_new_password(session, user, new_password)
+    set_new_password(session, user, new_password, remove_unverified_links=True)
     session.commit()

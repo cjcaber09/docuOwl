@@ -79,7 +79,7 @@ def complete_reset(db: Session, token: str, new_password: str) -> bool:
     if reset is None:
         return False
     user = db.get(User, reset.user_id)
-    set_new_password(db, user, new_password)
+    set_new_password(db, user, new_password, remove_unverified_links=True)
     db.execute(
         update(PasswordReset)
         .where(PasswordReset.user_id == user.id, PasswordReset.used_at.is_(None))

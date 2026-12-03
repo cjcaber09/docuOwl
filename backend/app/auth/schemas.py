@@ -60,3 +60,9 @@ class ProfileUpdate(CamelModel):
             value = value.strip()
             return value or None
         return value
+
+
+class ChangePasswordRequest(CamelModel):
+    # Required when the account already has a password; ignored when it doesn't.
+    current_password: str | None = Field(default=None, max_length=MAX_PASSWORD_LENGTH)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)

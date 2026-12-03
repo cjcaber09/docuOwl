@@ -1,16 +1,19 @@
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.auth.account import user_out
+from app.auth.account import can_set_password, user_out
+from app.auth.admin import set_new_password
 from app.auth.dependencies import SESSION_COOKIE, CurrentLogin, DbSession
 from app.auth.email import EmailSender, get_email_sender
 from app.auth.passwords import DUMMY_HASH, hash_password, verify_password
 from app.auth.rate_limit import forgot_by_email, forgot_by_ip, login_by_email, login_by_ip, signup_by_ip
 from app.auth.reset import INVALID_LINK, SENT_MESSAGE, complete_reset, create_reset_email, send_reset_email
 from app.auth.schemas import (
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
     ProfileUpdate,
@@ -23,6 +26,9 @@ from app.config import get_settings
 from app.models import User
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+WRONG_CURRENT_PASSWORD = "Your current password is wrong."
+LOG_IN_AGAIN = "For your safety, log in again with Google or Facebook, then set your password."
 
 EmailSenderDep = Annotated[EmailSender | None, Depends(get_email_sender)]
 
@@ -100,6 +106,27 @@ def update_me(body: ProfileUpdate, login: CurrentLogin, db: DbSession) -> UserOu
     login.user.display_name = body.display_name
     db.commit()
     return user_out(db, login.user, login.issued_at)
+
+
+@router.post("/change-password")
+def change_password(
+    body: ChangePasswordRequest, request: Request, response: Response, login: CurrentLogin, db: DbSession
+) -> UserOut:
+    if not login_by_ip.allow(client_ip(request)):
+        raise too_many_attempts()
+    user = login.user
+    if user.password_hash is None:
+        # A first password: only soon after logging in (see app.auth.account.RECENT_LOGIN).
+        if not can_set_password(user, login.issued_at):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, LOG_IN_AGAIN)
+    elif not (body.current_password and verify_password(body.current_password, user.password_hash)):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, WRONG_CURRENT_PASSWORD)
+    # Being logged in proves nothing about who owns the email, so Google/Facebook links stay.
+    set_new_password(db, user, body.new_password, remove_unverified_links=False)
+    db.commit()
+    # Every other device is now logged out; this browser gets a fresh cookie with the new version.
+    set_session_cookie(response, user)
+    return user_out(db, user, datetime.now(UTC))
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
