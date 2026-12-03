@@ -10,7 +10,14 @@ from app.auth.email import EmailSender, get_email_sender
 from app.auth.passwords import DUMMY_HASH, hash_password, verify_password
 from app.auth.rate_limit import forgot_by_email, forgot_by_ip, login_by_email, login_by_ip, signup_by_ip
 from app.auth.reset import INVALID_LINK, SENT_MESSAGE, complete_reset, create_reset_email, send_reset_email
-from app.auth.schemas import ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, SignupRequest, UserOut
+from app.auth.schemas import (
+    ForgotPasswordRequest,
+    LoginRequest,
+    ProfileUpdate,
+    ResetPasswordRequest,
+    SignupRequest,
+    UserOut,
+)
 from app.auth.tokens import SESSION_LIFETIME, create_session_token
 from app.config import get_settings
 from app.models import User
@@ -85,6 +92,13 @@ def logout(response: Response) -> None:
 
 @router.get("/me")
 def me(login: CurrentLogin, db: DbSession) -> UserOut:
+    return user_out(db, login.user, login.issued_at)
+
+
+@router.patch("/me")
+def update_me(body: ProfileUpdate, login: CurrentLogin, db: DbSession) -> UserOut:
+    login.user.display_name = body.display_name
+    db.commit()
     return user_out(db, login.user, login.issued_at)
 
 

@@ -47,3 +47,16 @@ class ForgotPasswordRequest(Credentials):
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=1, max_length=200)
     password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
+
+
+class ProfileUpdate(CamelModel):
+    display_name: str | None = Field(default=None, max_length=60)
+
+    @field_validator("display_name", mode="before")
+    @classmethod
+    def blank_means_no_name(cls, value: object) -> object:
+        # Trimmed first, so the 60-character limit counts only real characters; "" clears the name.
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value

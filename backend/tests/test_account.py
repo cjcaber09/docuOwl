@@ -48,3 +48,34 @@ def test_the_set_password_offer_ends_ten_minutes_after_logging_in(client, db):
     log_in_as(client, google_user(db), minutes_ago=11)
 
     assert client.get("/api/auth/me").json()["canSetPassword"] is False
+
+
+def save_name(client, name):
+    return client.patch("/api/auth/me", json={"displayName": name})
+
+
+def test_display_name_is_saved_trimmed(client):
+    sign_up(client)
+
+    response = save_name(client, "  Ada  ")
+
+    assert response.status_code == 200
+    assert response.json()["displayName"] == "Ada"
+    assert client.get("/api/auth/me").json()["displayName"] == "Ada"
+
+
+def test_an_empty_display_name_clears_it(client):
+    sign_up(client)
+    save_name(client, "Ada")
+
+    assert save_name(client, "").json()["displayName"] is None
+
+
+def test_a_display_name_over_60_characters_is_refused(client):
+    sign_up(client)
+
+    assert save_name(client, "a" * 61).status_code == 422
+
+
+def test_saving_a_display_name_needs_a_login(client):
+    assert save_name(client, "Ada").status_code == 401
