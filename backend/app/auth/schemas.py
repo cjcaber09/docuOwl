@@ -1,8 +1,10 @@
 import uuid
+from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.auth.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
+from app.schemas import CamelModel
 
 
 def normalize_email(value: str) -> str:
@@ -26,13 +28,16 @@ class LoginRequest(Credentials):
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
 
 
-class UserOut(BaseModel):
+class UserOut(CamelModel):
     """What the frontend may see about a user. Never the password hash."""
-
-    model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     email: str
+    display_name: str | None
+    has_password: bool
+    can_set_password: bool
+    providers: list[str]
+    created_at: datetime
 
 
 class ForgotPasswordRequest(Credentials):

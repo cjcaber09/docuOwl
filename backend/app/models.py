@@ -39,6 +39,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(320), unique=True)
     # None for people who only log in with Google or Facebook.
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    # Shown instead of the email when set (Profile & settings).
+    display_name: Mapped[str | None] = mapped_column(String(60))
     # Increased on password reset; every login token carries this number, so old tokens stop working.
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = created_at_column()

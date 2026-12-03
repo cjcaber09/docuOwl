@@ -16,6 +16,7 @@ class SessionClaims:
 
     user_id: uuid.UUID
     token_version: int
+    issued_at: datetime
 
 
 def create_session_token(user_id: uuid.UUID, token_version: int, now: datetime | None = None) -> str:
@@ -33,7 +34,11 @@ def read_session_token(token: str) -> SessionClaims | None:
     """The claims if the token is genuine and not expired, otherwise None."""
     try:
         payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGORITHM])
-        return SessionClaims(user_id=uuid.UUID(payload["sub"]), token_version=int(payload["ver"]))
+        return SessionClaims(
+            user_id=uuid.UUID(payload["sub"]),
+            token_version=int(payload["ver"]),
+            issued_at=datetime.fromtimestamp(payload["iat"], UTC),
+        )
     except jwt.InvalidTokenError, KeyError, ValueError:
         return None
 

@@ -4,7 +4,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.auth.dependencies import SESSION_COOKIE, CurrentUser, DbSession
+from app.auth.account import user_out
+from app.auth.dependencies import SESSION_COOKIE, CurrentLogin, DbSession
 from app.auth.email import EmailSender, get_email_sender
 from app.auth.passwords import DUMMY_HASH, hash_password, verify_password
 from app.auth.rate_limit import forgot_by_email, forgot_by_ip, login_by_email, login_by_ip, signup_by_ip
@@ -60,7 +61,7 @@ def signup(body: SignupRequest, request: Request, response: Response, db: DbSess
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists.")
     set_session_cookie(response, user)
-    return UserOut.model_validate(user)
+    return user_out(db, user)
 
 
 @router.post("/login")
@@ -74,7 +75,7 @@ def login(body: LoginRequest, request: Request, response: Response, db: DbSessio
     if user is None or user.password_hash is None or not password_ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password.")
     set_session_cookie(response, user)
-    return UserOut.model_validate(user)
+    return user_out(db, user)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
@@ -83,8 +84,8 @@ def logout(response: Response) -> None:
 
 
 @router.get("/me")
-def me(user: CurrentUser) -> UserOut:
-    return UserOut.model_validate(user)
+def me(login: CurrentLogin, db: DbSession) -> UserOut:
+    return user_out(db, login.user, login.issued_at)
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
