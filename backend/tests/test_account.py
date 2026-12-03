@@ -161,3 +161,19 @@ def test_setting_a_password_keeps_unverified_links(client, db):
 
 def test_changing_the_password_needs_a_login(client):
     assert change_password(client, PASSWORD).status_code == 401
+
+
+def test_log_out_everywhere_ends_every_session(client):
+    sign_up(client)
+    other = second_browser()
+    log_in(other, PASSWORD)
+
+    response = client.post("/api/auth/logout-everywhere")
+
+    assert response.status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+    assert other.get("/api/auth/me").status_code == 401
+
+
+def test_log_out_everywhere_needs_a_login(client):
+    assert client.post("/api/auth/logout-everywhere").status_code == 401

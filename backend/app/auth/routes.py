@@ -91,9 +91,21 @@ def login(body: LoginRequest, request: Request, response: Response, db: DbSessio
     return user_out(db, user)
 
 
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=get_settings().cookie_secure, samesite="lax")
+
+
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(response: Response) -> None:
-    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, secure=get_settings().cookie_secure, samesite="lax")
+    clear_session_cookie(response)
+
+
+@router.post("/logout-everywhere", status_code=status.HTTP_204_NO_CONTENT)
+def logout_everywhere(response: Response, login: CurrentLogin, db: DbSession) -> None:
+    # Every login cookie carries the version it was made with; bumping it ends them all, this one too.
+    login.user.token_version += 1
+    db.commit()
+    clear_session_cookie(response)
 
 
 @router.get("/me")
