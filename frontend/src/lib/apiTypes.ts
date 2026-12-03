@@ -3,6 +3,11 @@
 export type User = {
   id: string
   email: string
+  displayName: string | null
+  hasPassword: boolean
+  canSetPassword: boolean
+  providers: string[]
+  createdAt: string
 }
 
 export type AppConfig = {

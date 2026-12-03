@@ -1,8 +1,8 @@
-import { FileText, LogOut, MessageSquare, Plus } from "lucide-react"
+import { FileText, MessageSquare, Plus } from "lucide-react"
 import { Link, Outlet, useLocation, useMatch, useNavigate } from "react-router"
+import { AccountMenu } from "@/components/AccountMenu"
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog"
 import { OwlLogo } from "@/components/OwlLogo"
-import { ThemeToggle } from "@/components/ThemeToggle"
 import {
   Sidebar,
   SidebarContent,
@@ -18,7 +18,6 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useCurrentUser, useLogout } from "@/hooks/useAuth"
 import { useConversations, useDeleteConversation } from "@/hooks/useConversations"
 import { useUiStore } from "@/stores/uiStore"
 
@@ -28,8 +27,6 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const activeConversationId = useMatch("/chat/:conversationId")?.params.conversationId
-  const { data: user } = useCurrentUser()
-  const logout = useLogout()
   const conversations = useConversations()
   const deleteConversation = useDeleteConversation()
 
@@ -103,13 +100,7 @@ export function AppLayout() {
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
-              <ThemeToggle />
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => logout.mutate()} disabled={logout.isPending}>
-                <LogOut />
-                <span className="truncate">Log out ({user?.email})</span>
-              </SidebarMenuButton>
+              <AccountMenu />
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
